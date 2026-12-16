@@ -29,7 +29,7 @@ label{display:block;margin:12px 0 6px;color:#cbd5ff}select,input,textarea{width:
 <label>Megjegyzés</label><textarea id="mnote" rows="2"></textarea><div class="row" style="margin-top:12px"><button id="manual">Kézi bejegyzés mentése</button></div></div>
 <div class="card"><h2>Bejegyzések</h2><div id="list"><p class="small">Még nincs bejegyzés.</p></div></div>
 <div class="card no-print"><div class="row"><button id="csv">CSV export</button><button id="print" class="secondary">Nyomtatás / PDF</button></div>
-<p class="small">Telepítés Androidon: nyisd meg Chrome-ban, majd ⋮ menü → Alkalmazás telepítése / Hozzáadás a kezdőképernyőhöz.</p></div>
+<div class="row" style="margin-top:12px"><button id="install">Alkalmazás telepítése</button></div><p class="small">Telepítés Androidon: nyisd meg Chrome-ban, majd ⋮ menü → Alkalmazás telepítése / Hozzáadás a kezdőképernyőhöz.</p></div>
 <script>
 const KEY='zajnaplo-events-v1', RUN='zajnaplo-running-v1';
 let events=JSON.parse(localStorage.getItem(KEY)||'[]'); let running=JSON.parse(localStorage.getItem(RUN)||'null'); let timer=null;
@@ -57,4 +57,6 @@ $('csv').onclick=()=>{let rows=[['kezdés','vége','időtartam_mp','felébredés
 $('print').onclick=()=>window.print();
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+let deferredPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('install').classList.remove('hidden')});
+$('install').onclick=async()=>{if(!deferredPrompt){alert('Nyisd meg ezt az oldalt közvetlenül Chrome-ban, majd a ⋮ menüben válaszd a Hozzáadás a kezdőképernyőhöz lehetőséget.');return}deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$('install').classList.add('hidden')};
 </script></body></html>
