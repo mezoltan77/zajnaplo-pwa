@@ -56,7 +56,7 @@ $('manual').onclick=()=>{let s=new Date($('mstart').value).getTime(),e=new Date(
 $('csv').onclick=()=>{let rows=[['kezdés','vége','időtartam_mp','felébredés','típus','megjegyzés'],...events.map(e=>[new Date(e.start).toISOString(),new Date(e.end).toISOString(),Math.round((e.end-e.start)/1000),e.woke,e.type,e.note])];let csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='zajnaplo.csv';a.click()};
 $('print').onclick=()=>window.print();
 render();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator){const hadController=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadController||reloaded)return;reloaded=true;location.reload()})}
 let deferredPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('install').classList.remove('hidden')});
 $('install').onclick=async()=>{if(!deferredPrompt){alert('Nyisd meg ezt az oldalt közvetlenül Chrome-ban, majd a ⋮ menüben válaszd a Hozzáadás a kezdőképernyőhöz lehetőséget.');return}deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$('install').classList.add('hidden')};
 </script></body></html>
