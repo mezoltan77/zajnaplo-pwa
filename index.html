@@ -15,17 +15,17 @@ label{display:block;margin:12px 0 6px;color:#cbd5ff}select,input,textarea{width:
 .small{font-size:13px;color:#aeb8d8}.danger{background:#4a1f2a!important}.hidden{display:none}
 @media print{body{background:white;color:black}.no-print{display:none}.card{border:1px solid #999;background:white}.sub,.small{color:#444}}
 </style></head><body>
-<h1>Zajnapló</h1><div class="sub">v3 · Éjszakai zaj rögzítése egy koppintással. Az adatok ezen a készüléken maradnak.</div>
+<h1>Zajnapló</h1><div class="sub">v4 · Éjszakai zaj rögzítése egy koppintással. Az adatok ezen a készüléken maradnak.</div>
 <div class="card no-print"><button id="toggle" class="big">Zaj kezdete</button><p id="running" class="small"></p></div>
 <div id="finish" class="card hidden no-print"><h2>Bejegyzés lezárása</h2>
 <label>Felébredtél rá?</label><select id="woke"><option value="igen">Igen</option><option value="nem">Nem</option></select>
-<label>Zaj típusa</label><select id="type"><option>dobálás/ütögetés</option><option>kiabálás</option><option>zene</option><option>egyéb</option></select>
+<label>Zaj típusa</label><select id="type"><option>dobálás/ütögetés</option><option>Kiabálás/Veszekedés</option><option>zene</option><option>egyéb</option></select>
 <label>Megjegyzés</label><textarea id="note" rows="3" placeholder="Pl. tárgyak dobálása a padlóra"></textarea>
 <div class="row" style="margin-top:12px"><button id="save">Mentés</button><button id="cancel" class="secondary">Mégse</button></div></div>
 <div class="card"><div class="stats"><div class="stat"><b id="total">0</b><span>eset</span></div><div class="stat"><b id="night">0</b><span>éjszakai (22–06)</span></div><div class="stat"><b id="wokes">0</b><span>felébredés</span></div></div></div>
 <div class="card no-print"><h2 style="text-align:center">Kézi bejegyzés</h2><label>Kezdés</label><input id="mstart" type="datetime-local"><label>Vége</label><input id="mend" type="datetime-local">
 <label>Felébredtél rá?</label><select id="mwoke"><option value="igen">Igen</option><option value="nem">Nem</option></select>
-<label>Zaj típusa</label><select id="mtype"><option>dobálás/ütögetés</option><option>kiabálás</option><option>zene</option><option>egyéb</option></select>
+<label>Zaj típusa</label><select id="mtype"><option>dobálás/ütögetés</option><option>Kiabálás/Veszekedés</option><option>zene</option><option>egyéb</option></select>
 <label>Megjegyzés</label><textarea id="mnote" rows="2"></textarea><div class="row" style="margin-top:12px"><button id="manual">Kézi bejegyzés mentése</button></div></div>
 <div class="card"><h2 style="text-align:center">Bejegyzések</h2><label>Havi nézet</label><input id="month" type="month"><div id="list" style="max-height:420px;overflow-y:auto;padding-right:6px"><p class="small">Még nincs bejegyzés.</p></div></div>
 <div class="card no-print"><div class="row"><button id="csv">CSV export</button><button id="print" class="secondary">Nyomtatás / PDF</button></div>
