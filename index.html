@@ -15,7 +15,7 @@ label{display:block;margin:12px 0 6px;color:#cbd5ff}select,input,textarea{width:
 .small{font-size:13px;color:#aeb8d8}.danger{background:#4a1f2a!important}.hidden{display:none}
 @media print{body{background:white;color:black}.no-print{display:none}.card{border:1px solid #999;background:white}.sub,.small{color:#444}}
 </style></head><body>
-<h1>Zajnapló</h1><div class="sub">v5 · Éjszakai zaj rögzítése egy koppintással. Az adatok ezen a készüléken maradnak.</div>
+<h1>Zajnapló</h1><div class="sub">v6 · Éjszakai zaj rögzítése egy koppintással. Az adatok ezen a készüléken maradnak.</div>
 <div class="card no-print"><button id="toggle" class="big">Zaj kezdete</button><p id="running" class="small"></p></div>
 <div id="finish" class="card hidden no-print"><h2>Bejegyzés lezárása</h2>
 <label>Felébredtél rá?</label><select id="woke"><option value="igen">Igen</option><option value="nem">Nem</option></select>
@@ -26,14 +26,15 @@ label{display:block;margin:12px 0 6px;color:#cbd5ff}select,input,textarea{width:
 <div class="card no-print"><h2 style="text-align:center">Kézi bejegyzés</h2><label>Kezdés</label><input id="mstart" type="datetime-local"><label>Vége</label><input id="mend" type="datetime-local">
 <label>Felébredtél rá?</label><select id="mwoke"><option value="igen">Igen</option><option value="nem">Nem</option></select>
 <label>Zaj típusa</label><select id="mtype"><option>dobálás/ütögetés</option><option>kiabálás/veszekedés</option><option>zene</option><option>egyéb</option></select>
-<label>Megjegyzés</label><textarea id="mnote" rows="2"></textarea><div class="row" style="margin-top:12px"><button id="manual">Kézi bejegyzés mentése</button></div></div>
+<label>Megjegyzés</label><textarea id="mnote" rows="2"></textarea><div class="row" style="margin-top:12px"><button id="manual">Kézi bejegyzés mentése</button><button id="canceledit" class="secondary hidden">Szerkesztés megszakítása</button></div></div>
 <div class="card"><h2 style="text-align:center">Bejegyzések</h2><label>Havi nézet</label><input id="month" type="month"><div id="list" style="max-height:420px;overflow-y:auto;padding-right:6px"><p class="small">Még nincs bejegyzés.</p></div></div>
 <div class="card no-print"><div class="row"><button id="csv">CSV export</button><button id="print" class="secondary">Nyomtatás / PDF</button></div>
 <div class="row" style="margin-top:12px"><button id="install">Alkalmazás telepítése</button></div><p class="small">Telepítés Androidon: nyisd meg Chrome-ban, majd ⋮ menü → Alkalmazás telepítése / Hozzáadás a kezdőképernyőhöz.</p></div>
 <script>
 const KEY='zajnaplo-events-v1', RUN='zajnaplo-running-v1';
-let events=JSON.parse(localStorage.getItem(KEY)||'[]'); let running=JSON.parse(localStorage.getItem(RUN)||'null'); let timer=null;
+let events=JSON.parse(localStorage.getItem(KEY)||'[]'); let editingId=null; const TYPEMAP={'Kiabálás':'kiabálás/veszekedés','kiabálás':'kiabálás/veszekedés','Kiabálás/Veszekedés':'kiabálás/veszekedés','Dobálás/ütögetés':'dobálás/ütögetés','Zene':'zene','Egyéb':'egyéb'}; events.forEach(e=>{if(TYPEMAP[e.type])e.type=TYPEMAP[e.type]}); let running=JSON.parse(localStorage.getItem(RUN)||'null'); let timer=null;
 const $=id=>document.getElementById(id);
+const csvTime=t=>new Date(t).toLocaleString('sv-SE',{timeZone:'Europe/Budapest'});
 function fmt(d){return new Date(d).toLocaleString('hu-HU',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})}
 function dur(a,b){let s=Math.max(0,Math.round((b-a)/1000));let m=Math.floor(s/60);return m?m+' perc '+(s%60)+' mp':s+' mp'}
 function persist(){localStorage.setItem(KEY,JSON.stringify(events))}
@@ -45,18 +46,20 @@ function render(){
  clearInterval(timer);
  if(running){const upd=()=>$('running').textContent='Folyamatban: '+fmt(running)+' óta, eltelt: '+dur(running,Date.now());upd();timer=setInterval(upd,1000)}else $('running').textContent='';
  if(!events.length){$('list').innerHTML='<p class="small">Még nincs bejegyzés.</p>';return}
- let mf=$('month')?$('month').value:''; let shown=mf?events.filter(e=>new Date(e.start).toISOString().slice(0,7)===mf):events; $('list').innerHTML=shown.slice().sort((a,b)=>b.start-a.start).map(e=>`<div class="entry"><b>${fmt(e.start)}</b> – ${fmt(e.end)}<br><span class="small">Időtartam: ${dur(e.start,e.end)}</span><br><span class="badge">${e.type}</span><span class="badge">felébredés: ${e.woke}</span>${e.note?`<p>${e.note.replace(/</g,'&lt;')}</p>`:''}<div class="row no-print"><button class="secondary" onclick="editEvent('${e.id}')">Szerkesztés</button><button class="secondary" onclick="delEvent('${e.id}')">Törlés</button></div></div>`).join('');
+ let mf=$('month')?$('month').value:''; let shown=mf?events.filter(e=>{let d=new Date(e.start);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')===mf}):events; if(mf&&!shown.length){$('list').innerHTML='<p class="small">Ebben a hónapban nincs bejegyzés.</p>';return} $('list').innerHTML=shown.slice().sort((a,b)=>b.start-a.start).map(e=>`<div class="entry"><b>${fmt(e.start)}</b> – ${fmt(e.end)}<br><span class="small">Időtartam: ${dur(e.start,e.end)}</span><br><span class="badge">${e.type}</span><span class="badge">felébredés: ${e.woke}</span>${e.note?`<p>${e.note.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</p>`:''}<div class="row no-print"><button class="secondary" onclick="editEvent('${e.id}')">Szerkesztés</button><button class="secondary" onclick="delEvent('${e.id}')">Törlés</button></div></div>`).join('');
 }
-window.editEvent=id=>{let e=events.find(x=>x.id===id);if(!e)return;let toLocal=t=>{let d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};$('mstart').value=toLocal(e.start);$('mend').value=toLocal(e.end);$('mwoke').value=e.woke;$('mtype').value=e.type;$('mnote').value=e.note||'';events=events.filter(x=>x.id!==id);persist();render();alert('A bejegyzés betöltve a kézi űrlapba. Módosítsd, majd mentsd újra.')};
+window.editEvent=id=>{let e=events.find(x=>x.id===id);if(!e)return;let toLocal=t=>{let d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};editingId=id;$('mstart').value=toLocal(e.start);$('mend').value=toLocal(e.end);$('mwoke').value=e.woke;$('mtype').value=TYPEMAP[e.type]||e.type;$('mnote').value=e.note||'';$('manual').textContent='Módosítás mentése';$('canceledit').classList.remove('hidden');$('mstart').scrollIntoView({behavior:'smooth',block:'center'})};
+function endEdit(){$('manual').textContent='Kézi bejegyzés mentése';$('canceledit').classList.add('hidden');editingId=null;$('mnote').value=''}
+$('canceledit').onclick=()=>endEdit();
 window.delEvent=id=>{if(confirm('Biztosan törlöd ezt a bejegyzést?')){events=events.filter(e=>e.id!==id);persist();render()}};
 let pendingEnd=null;
 $('toggle').onclick=()=>{if(!running){running=Date.now();localStorage.setItem(RUN,JSON.stringify(running));render()}else{pendingEnd=Date.now();$('finish').classList.remove('hidden');$('finish').scrollIntoView({behavior:'smooth'})}};
 $('cancel').onclick=()=>{$('finish').classList.add('hidden');pendingEnd=null};
 $('save').onclick=()=>{events.push({id:Date.now()+'',start:running,end:pendingEnd||Date.now(),woke:$('woke').value,type:$('type').value,note:$('note').value.trim()});running=null;localStorage.removeItem(RUN);$('note').value='';$('finish').classList.add('hidden');persist();render()};
-$('manual').onclick=()=>{let s=new Date($('mstart').value).getTime(),e=new Date($('mend').value).getTime();if(!s||!e||e<s){alert('Add meg helyesen a kezdés és vége időpontját.');return}events.push({id:Date.now()+'',start:s,end:e,woke:$('mwoke').value,type:$('mtype').value,note:$('mnote').value.trim()});$('mnote').value='';persist();render()};
-$('csv').onclick=()=>{let rows=[['kezdés','vége','időtartam_mp','felébredés','típus','megjegyzés'],...events.map(e=>[new Date(e.start).toISOString(),new Date(e.end).toISOString(),Math.round((e.end-e.start)/1000),e.woke,e.type,e.note])];let csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='zajnaplo.csv';a.click()};
+$('manual').onclick=()=>{let s=new Date($('mstart').value).getTime(),e=new Date($('mend').value).getTime();if(!s||!e||e<s){alert('Add meg helyesen a kezdés és vége időpontját.');return}let rec={id:editingId||Date.now()+'',start:s,end:e,woke:$('mwoke').value,type:$('mtype').value,note:$('mnote').value.trim()};let i=events.findIndex(x=>x.id===editingId);if(editingId&&i>=0)events[i]=rec;else events.push(rec);endEdit();persist();render()};
+$('csv').onclick=()=>{let rows=[['kezdés (helyi idő)','vége (helyi idő)','időtartam_mp','felébredés','típus','megjegyzés'],...events.map(e=>[csvTime(e.start),csvTime(e.end),Math.round((e.end-e.start)/1000),e.woke,e.type,e.note])];let csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='zajnaplo.csv';a.click()};
 $('print').onclick=()=>window.print();
-$('month').onchange=render;render();
+$('month').onchange=render;persist();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 let deferredPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('install').classList.remove('hidden')});
 $('install').onclick=async()=>{if(!deferredPrompt){alert('Nyisd meg ezt az oldalt közvetlenül Chrome-ban, majd a ⋮ menüben válaszd a Hozzáadás a kezdőképernyőhöz lehetőséget.');return}deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$('install').classList.add('hidden')};
