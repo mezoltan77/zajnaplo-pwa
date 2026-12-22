@@ -5,9 +5,9 @@
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1020;color:#f4f6ff;padding:18px;max-width:760px;margin:auto}
 h1{margin:8px 0 4px;font-size:30px}.sub{color:#aeb8d8;margin-bottom:18px}
-.card{background:#151c33;border:1px solid #2a355c;border-radius:18px;padding:16px;margin:14px 0}
+.card{background:#243155;border:1px solid #2a355c;border-radius:18px;padding:16px;margin:14px 0}
 button{border:0;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:700;cursor:pointer}
-.big{width:100%;padding:26px;font-size:24px;background:#ffb020;color:#1a1200}.big.stop{background:#ff5a5a;color:white}
+.big{width:100%;padding:26px;font-size:24px;background:#fb923c;color:#1a1200}.big.stop{background:#fb923c;color:white}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row button{flex:1;background:#26325a;color:white}.row button.secondary{background:#1c2747}
 label{display:block;margin:12px 0 6px;color:#cbd5ff}select,input,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #39477a;background:#0e1530;color:white;font-size:16px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#101830;border-radius:14px;padding:12px;text-align:center}.stat b{font-size:24px;display:block}.stat span{color:#aeb8d8;font-size:13px}
@@ -15,7 +15,7 @@ label{display:block;margin:12px 0 6px;color:#cbd5ff}select,input,textarea{width:
 .small{font-size:13px;color:#aeb8d8}.danger{background:#4a1f2a!important}.hidden{display:none}
 @media print{body{background:white;color:black}.no-print{display:none}.card{border:1px solid #999;background:white}.sub,.small{color:#444}}
 </style></head><body>
-<h1>Zajnapló</h1><div class="sub">Éjszakai zaj rögzítése egy koppintással. Az adatok ezen a készüléken maradnak.</div>
+<h1>Zajnapló</h1><div class="sub">v2 · Éjszakai zaj rögzítése egy koppintással. Az adatok ezen a készüléken maradnak.</div>
 <div class="card no-print"><button id="toggle" class="big">Zaj kezdete</button><p id="running" class="small"></p></div>
 <div id="finish" class="card hidden no-print"><h2>Bejegyzés lezárása</h2>
 <label>Felébredtél rá?</label><select id="woke"><option value="igen">Igen</option><option value="nem">Nem</option></select>
@@ -45,19 +45,19 @@ function render(){
  clearInterval(timer);
  if(running){const upd=()=>$('running').textContent='Folyamatban: '+fmt(running)+' óta, eltelt: '+dur(running,Date.now());upd();timer=setInterval(upd,1000)}else $('running').textContent='';
  if(!events.length){$('list').innerHTML='<p class="small">Még nincs bejegyzés.</p>';return}
- $('list').innerHTML=events.slice().sort((a,b)=>b.start-a.start).map(e=>`<div class="entry"><b>${fmt(e.start)}</b> – ${fmt(e.end)}<br><span class="small">Időtartam: ${dur(e.start,e.end)}</span><br><span class="badge">${e.type}</span><span class="badge">felébredés: ${e.woke}</span>${e.note?`<p>${e.note.replace(/</g,'&lt;')}</p>`:''}<div class="row no-print"><button class="secondary" onclick="delEvent('${e.id}')">Törlés</button></div></div>`).join('');
+ $('list').innerHTML=events.slice().sort((a,b)=>b.start-a.start).map(e=>`<div class="entry"><b>${fmt(e.start)}</b> – ${fmt(e.end)}<br><span class="small">Időtartam: ${dur(e.start,e.end)}</span><br><span class="badge">${e.type}</span><span class="badge">felébredés: ${e.woke}</span>${e.note?`<p>${e.note.replace(/</g,'&lt;')}</p>`:''}<div class="row no-print"><button class="secondary" onclick="editEvent('${e.id}')">Szerkesztés</button><button class="secondary" onclick="delEvent('${e.id}')">Törlés</button></div></div>`).join('');
 }
+window.editEvent=id=>{let e=events.find(x=>x.id===id);if(!e)return;let toLocal=t=>{let d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};$('mstart').value=toLocal(e.start);$('mend').value=toLocal(e.end);$('mwoke').value=e.woke;$('mtype').value=e.type;$('mnote').value=e.note||'';events=events.filter(x=>x.id!==id);persist();render();alert('A bejegyzés betöltve a kézi űrlapba. Módosítsd, majd mentsd újra.')};
 window.delEvent=id=>{if(confirm('Biztosan törlöd ezt a bejegyzést?')){events=events.filter(e=>e.id!==id);persist();render()}};
 let pendingEnd=null;
 $('toggle').onclick=()=>{if(!running){running=Date.now();localStorage.setItem(RUN,JSON.stringify(running));render()}else{pendingEnd=Date.now();$('finish').classList.remove('hidden');$('finish').scrollIntoView({behavior:'smooth'})}};
 $('cancel').onclick=()=>{$('finish').classList.add('hidden');pendingEnd=null};
 $('save').onclick=()=>{events.push({id:Date.now()+'',start:running,end:pendingEnd||Date.now(),woke:$('woke').value,type:$('type').value,note:$('note').value.trim()});running=null;localStorage.removeItem(RUN);$('note').value='';$('finish').classList.add('hidden');persist();render()};
 $('manual').onclick=()=>{let s=new Date($('mstart').value).getTime(),e=new Date($('mend').value).getTime();if(!s||!e||e<s){alert('Add meg helyesen a kezdés és vége időpontját.');return}events.push({id:Date.now()+'',start:s,end:e,woke:$('mwoke').value,type:$('mtype').value,note:$('mnote').value.trim()});$('mnote').value='';persist();render()};
-const csvTime=t=>new Date(t).toLocaleString('sv-SE',{timeZone:'Europe/Budapest'});
-$('csv').onclick=()=>{let rows=[['kezdés (helyi idő)','vége (helyi idő)','időtartam_mp','felébredés','típus','megjegyzés'],...events.map(e=>[csvTime(e.start),csvTime(e.end),Math.round((e.end-e.start)/1000),e.woke,e.type,e.note])];let csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='zajnaplo.csv';a.click()};
+$('csv').onclick=()=>{let rows=[['kezdés','vége','időtartam_mp','felébredés','típus','megjegyzés'],...events.map(e=>[new Date(e.start).toISOString(),new Date(e.end).toISOString(),Math.round((e.end-e.start)/1000),e.woke,e.type,e.note])];let csv='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='zajnaplo.csv';a.click()};
 $('print').onclick=()=>window.print();
 render();
-if('serviceWorker' in navigator){const hadController=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadController||reloaded)return;reloaded=true;location.reload()})}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 let deferredPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('install').classList.remove('hidden')});
 $('install').onclick=async()=>{if(!deferredPrompt){alert('Nyisd meg ezt az oldalt közvetlenül Chrome-ban, majd a ⋮ menüben válaszd a Hozzáadás a kezdőképernyőhöz lehetőséget.');return}deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$('install').classList.add('hidden')};
 </script></body></html>
